@@ -1,17 +1,16 @@
 "use client";
 
-import { Radio, Users, Clock } from "lucide-react";
+import { Users, Clock, Radio } from "lucide-react";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import Hls from "hls.js";
 
 export default function Home() {
   const [currentTime, setCurrentTime] = useState<string>("");
   const [viewerCount] = useState(0);
-  const [isLive, setIsLive] = useState(false);
+  const [isLive, setIsLive] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const STREAM_URL = "http://localhost:8080/live/stream/index.m3u8";
+  const VIDEO_URL = "/วันนอร์.mp4";
 
   useEffect(() => {
     const updateTime = () => {
@@ -32,51 +31,8 @@ export default function Home() {
     const video = videoRef.current;
     if (!video) return;
 
-    let hls: Hls | null = null;
-
-    const initPlayer = () => {
-      if (Hls.isSupported()) {
-        hls = new Hls({
-          enableWorker: true,
-          lowLatencyMode: true,
-        });
-
-        hls.loadSource(STREAM_URL);
-        hls.attachMedia(video);
-
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          setIsLive(true);
-          video.play().catch(() => {});
-        });
-
-        hls.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) {
-            setIsLive(false);
-            // Retry after 3 seconds
-            setTimeout(initPlayer, 3000);
-          }
-        });
-      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        // Safari native HLS support
-        video.src = STREAM_URL;
-        video.addEventListener("loadedmetadata", () => {
-          setIsLive(true);
-          video.play().catch(() => {});
-        });
-        video.addEventListener("error", () => {
-          setIsLive(false);
-          setTimeout(initPlayer, 3000);
-        });
-      }
-    };
-
-    initPlayer();
-
-    return () => {
-      if (hls) {
-        hls.destroy();
-      }
-    };
+    video.src = VIDEO_URL;
+    video.load();
   }, []);
 
   return (
